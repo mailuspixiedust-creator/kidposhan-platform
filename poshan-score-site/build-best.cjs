@@ -24,7 +24,7 @@ const CHECK_HELP = {
 
 function build(packs, ctx) {
   const { esc, withMeta, SITE, TIER_COLOR, RECIPE_CSS, NAV, slugOf } = ctx, brandLinks = ctx.brandLinks || [];
-  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Do not use');
+  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Rarely');
   // group by kind
   const byKind = new Map();
   for (const { item, detail } of packs) {
@@ -56,7 +56,7 @@ function build(packs, ctx) {
   for (const g of groups) {
     const n = g.rows.length, lab = g.label, low = lab.toLowerCase();
     const top = g.rows[0], bottom = g.rows[n - 1];
-    const cnt = { Good: 0, OK: 0, 'Do not use': 0 };
+    const cnt = { Good: 0, OK: 0, 'Rarely': 0 };
     for (const r of g.rows) cnt[tierOf(r.score)]++;
     const failCount = {};
     for (const r of g.rows) for (const f of r.fails) failCount[f] = (failCount[f] || 0) + 1;
@@ -69,7 +69,7 @@ function build(packs, ctx) {
     const related = [...groups.filter((x) => x.category === g.category && x.kind !== g.kind), ...groups.filter((x) => x.category !== g.category).sort((a, b) => b.rows.length - a.rows.length || a.label.localeCompare(b.label))].slice(0, 6);
     const faq = [
       [`What are the best ${low} for kids?`, `Of the ${n} ${low} we have scored, ${top.name}${top.brand && !top.name.toLowerCase().includes(top.brand.toLowerCase()) ? ' by ' + top.brand : ''} scores highest: ${top.score} out of 100 for a child aged 4 to 6 (${tierOf(top.score)}). The lowest is ${bottom.name}, at ${bottom.score}.`],
-      [`Are ${low} healthy for kids?`, `It depends on the pack. Of the ${n} we have scored, ${cnt.Good} ${cnt.Good === 1 ? 'is' : 'are'} Good (80 or more), ${cnt.OK} OK (50 to 79) and ${cnt['Do not use']} Do not use (under 50).${common.length ? ` The most common reason a pack loses points is the ${common[0][0].toLowerCase()} check (${common[0][1]} of ${n}).` : ''}`],
+      [`Are ${low} healthy for kids?`, `It depends on the pack. Of the ${n} we have scored, ${cnt.Good} ${cnt.Good === 1 ? 'is' : 'are'} Good (80 or more), ${cnt.OK} OK (50 to 79) and ${cnt['Rarely']} Rarely (under 50).${common.length ? ` The most common reason a pack loses points is the ${common[0][0].toLowerCase()} check (${common[0][1]} of ${n}).` : ''}`],
       ['How is the Poshan Score worked out?', 'Ten yes-or-no checks on one realistic serving: added sugar, sodium, saturated fat, trans fat, fibre, protein, preservatives, artificial additives, the first ingredient, and whether the pack is high in fat, sugar or salt. Each check passed is worth 10 points. The limits come from ICMR-NIN 2020, WHO and FSSAI, and they change with the child\'s age, so the same pack can score differently for a toddler and a teenager.'],
     ];
     const ld = [
@@ -91,7 +91,7 @@ ${NAV}
 <p class="crumb"><a href="/">Home</a> › <a href="/best">Best by food type</a> › ${esc(lab)}</p>
 <h1>Best ${esc(low)} for kids in India, ranked</h1>
 <p>We have scored <b>${n}</b> ${esc(low)}. Each gets a Poshan Score out of 100 for a child aged 4 to 6, worked out from the label for one serving. Open any pack to see the score for every age, from toddlers to adults.</p>
-<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} Good (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} OK (50–79)</span><span style="background:${TIER_COLOR['Do not use']}">${cnt['Do not use']} Do not use (under 50)</span></div>
+<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} Good (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} OK (50–79)</span><span style="background:${TIER_COLOR['Rarely']}">${cnt['Rarely']} Rarely (under 50)</span></div>
 ${related.length ? `<div class="nextp"><b>Look at another food:</b>${related.map((x) => `<a href="/best/${x.slug}">${esc(x.label)}</a>`).join('')}<a href="/best">All foods</a></div>` : ''}
 ${shareHtml(SITE, `best/${g.slug}`, `Best ${low} for kids in India, ranked by Poshan Score: top pick ${top.name} (${top.score}/100).`)}
 <table class="rank">${rowsHtml}</table>

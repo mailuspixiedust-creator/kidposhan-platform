@@ -1,6 +1,6 @@
 /* The Poshan meter: a fuel-gauge style dial with the four score zones, and the "biggest claim" card.
    kpMeter({score, band, capped}) -> HTML.  kpClaimCard(claim) -> HTML.  kpMeter.animate(root) swings the needles into place.
-   Zones are the real tiers: Do not use 0-49, OK 50-79, Good 80-100. */
+   Zones are the real tiers: Rarely 0-49, OK 50-79, Good 80-100. */
 (function () {
   var CSS = '.kpm{display:grid;justify-items:center;gap:2px;max-width:340px;margin:0 auto}.kpm svg{width:100%;height:auto;display:block;overflow:visible}'
     + '.kpm-needle{transition:transform 1.4s cubic-bezier(.2,.9,.25,1.05)}.kpm-score{font:700 40px/1 var(--display,Georgia,serif);fill:var(--ink,#221A12)}.kpm-tier{font:700 13px var(--body,sans-serif);letter-spacing:.08em;text-transform:uppercase;fill:var(--muted,#6B5D4B)}'
@@ -16,8 +16,8 @@
     + '.kpc-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.kpc-big b{font:700 34px/1 var(--display,Georgia,serif)}.kpc-big span{font-size:15px;color:var(--ink,#221A12)}'
     + '.kpc-bar{height:10px;border-radius:99px;background:var(--line,#E7DFCE);overflow:hidden}.kpc-bar i{display:block;height:100%;background:var(--leaf,#3F6B3C);border-radius:99px}'
     + '.kpc.warn .kpc-bar i{background:#A6402A}.kpc p{margin:0;font-size:14.5px}.kpc small{color:var(--muted,#6B5D4B);font-size:13px}';
-  var ZONES = [[0, 50, '#BE4430', 'Do not use'], [50, 80, '#E3A008', 'OK'], [80, 100, '#3F6B3C', 'Good']];
-  var MEANING = { Good: 'Fine most days, with variety.', OK: 'Some days, not every day.', 'Do not use': 'Better left on the shelf for a child.' };
+  var ZONES = [[0, 50, '#BE4430', 'Rarely'], [50, 80, '#E3A008', 'OK'], [80, 100, '#3F6B3C', 'Good']];
+  var MEANING = { Good: 'Fine most days, with variety.', OK: 'Some days, not every day.', 'Rarely': 'A treat now and then, not a regular food.' };
   var CX = 110, CY = 112, R = 92;
   function pt(s, r) { var a = (180 - s * 1.8) * Math.PI / 180; return [CX + r * Math.cos(a), CY - r * Math.sin(a)]; }
   function arc(s0, s1, r) { var p0 = pt(s0, r), p1 = pt(s1, r); return 'M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A' + r + ' ' + r + ' 0 0 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2); }
@@ -27,7 +27,7 @@
   function kpMeter(o) {
     css();
     var sc = Math.max(0, Math.min(100, Math.round(+o.score || 0)));
-    var tier = o.band || (sc >= 80 ? 'Good' : sc >= 50 ? 'OK' : 'Do not use');
+    var tier = o.band === 'Do not use' ? 'Rarely' : (o.band || (sc >= 80 ? 'Good' : sc >= 50 ? 'OK' : 'Rarely'));   // scores saved before the rename still say 'Do not use'
     var rot = -90 + sc * 1.8;
     var zones = ZONES.map(function (z) { return '<path d="' + arc(z[0] + (z[0] ? .6 : 0), z[1] - .6, R) + '" stroke="' + z[2] + '" stroke-width="22" fill="none" stroke-linecap="butt"/>'; }).join('');
     var ticks = [0, 50, 80, 100].map(function (s) { var p = pt(s, R + 18); return '<text class="kpm-tick" x="' + p[0].toFixed(1) + '" y="' + (p[1] + 3).toFixed(1) + '" text-anchor="middle">' + s + '</text>'; }).join('');

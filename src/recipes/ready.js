@@ -145,6 +145,15 @@ const SPICE_BLEND = /\b(garam|chaat|chat|kitchen king|sabzi|sabji|biryani|pulao|
 export const isSpiceProduct = (name) => SPICE_BLEND.test(String(name || ''));
 export const SERVING_BASIS = new Set(["kids_biscuits","millet_cookies","breakfast_cereal","chips","namkeen","roasted_snacks","popcorn_makhana","dried_fruit","nuts_seeds","fruit_juice","flavoured_milk","plain_milk","plant_milk","yoghurt","cheese","butter","jam","peanut_butter","nut_butter","dips_dressings","vermicelli_pasta","millet_pasta","white_rice","brown_rice","ice_cream","chocolate","candy_toffee","cake_pastry","whole_wheat_bread","tomato_puree","ready_meals","pancake_mix","snack_bars","rolled_oats","millet_porridge","ketchup","mayonnaise","instant_soup"]);
 export const servingFor = (kind) => SERVING_G[kind] || 50;
+// The smallest printed serving that is believed: three quarters of a realistic serving of that kind of food.
+export const MIN_SERVING_SHARE = 0.75;
+// Treats by kind: whatever else they pass, they are held at 40 (Rarely). A treat is fine now and then, not as a regular food.
+export const TREAT_KINDS = new Set(['chocolate', 'candy_toffee', 'ice_cream', 'cake_pastry', 'sweets_mithai', 'soft_drink', 'choco_spread', 'condensed_milk', 'dessert_mix']);
+// So is any pack that is more than a fifth sugar: added sugar of 22.5 g or more per 100 g (11.25 g per 100 ml for a drink), the UK "high sugar" line,
+// whatever kind of food it is sold as. A chocolate breakfast cereal is a sweet, however it is shelved.
+export const HIGH_SUGAR_100G = 22.5, HIGH_SUGAR_100ML = 11.25;
+const DRINK_KINDS = new Set(['fruit_juice', 'flavoured_milk', 'soft_drink', 'plain_milk', 'plant_milk']);
+export const isTreat = (kind, addedSugarPer100) => TREAT_KINDS.has(kind) || (num(addedSugarPer100) != null && num(addedSugarPer100) >= (DRINK_KINDS.has(kind) ? HIGH_SUGAR_100ML : HIGH_SUGAR_100G));
 
 const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return Number.isFinite(n) ? n : null; };
 
@@ -160,14 +169,18 @@ export function scorePack(nutrition, ingredients, name = '', kind = '') {
   // The serving size printed on the pack (a plausible 5 to 400 g) wins; otherwise a typical serving of this kind of food, said to be an estimate.
   // A printed serving that is wildly off for this kind of food (a quarter of a typical serving, or four times it) is usually the prepared quantity
   // or the whole pack misread, so it is not used until the owner has looked at it.
-  const dflt = servingFor(kind), p0 = num(n.serving_g);
-  const printed = p0 != null && p0 >= 5 && p0 <= 400 && p0 >= dflt * 0.25 && p0 <= dflt * 4 ? p0 : null;
-  const serving_g = printed || dflt, k = serving_g / 100;
+  // A printed serving smaller than three quarters of a realistic one (a 12 g "serving" of breakfast cereal) understates what a child eats, so the
+  // realistic minimum is used instead and the page says so.
+  const dflt = servingFor(kind), p0 = num(n.serving_g), floor = Math.round(dflt * MIN_SERVING_SHARE);
+  const plausible = p0 != null && p0 >= 5 && p0 <= 400 && p0 >= dflt * 0.25 && p0 <= dflt * 4 ? p0 : null;
+  const printed = plausible != null && plausible >= floor ? plausible : null;
+  const raised = plausible != null && plausible < floor;
+  const serving_g = printed || (raised ? floor : dflt), k = serving_g / 100;
   const per = (v) => (num(v) == null ? null : Math.round(num(v) * k * 100) / 100);
-  const inputs = { basis: 'meal', snack: SNACK_KINDS.has(kind), serving_g, protein: per(need.protein_g), fibre: per(need.fibre_g), addedSugar: per(need.added_sugars_g), satFat: per(need.saturated_fat_g), sodium: per(need.sodium_mg), ingredients: list, name, flags: n.flags || null };
+  const inputs = { basis: 'meal', snack: SNACK_KINDS.has(kind), treat: isTreat(kind, need.added_sugars_g), serving_g, protein: per(need.protein_g), fibre: per(need.fibre_g), addedSugar: per(need.added_sugars_g), satFat: per(need.saturated_fat_g), sodium: per(need.sodium_mg), ingredients: list, name, flags: n.flags || null };
   const out = scoreAllBands(inputs);
   const ref = out.bands[REFERENCE_BAND];
-  return { status: 'exact', score: out.reference, band: ref.tier, detail: { version: SCORE_VERSION, basis: printed ? `per serving of ${serving_g} g (the serving printed on the pack), from the pack label (per 100 g)` : `per serving of ${serving_g} g (the pack prints no serving, so this is a typical serving of this kind of food: ${SERVING_BASIS.has(kind) ? 'the US FDA reference amount' : 'our estimate'}), from the pack label (per 100 g)`, serving_g, serving_source: printed ? 'pack' : SERVING_BASIS.has(kind) ? 'reference' : 'estimated', reference_band: REFERENCE_BAND, inputs, bands: out.bands } };
+  return { status: 'exact', score: out.reference, band: ref.tier, detail: { version: SCORE_VERSION, basis: printed ? `per serving of ${serving_g} g (the serving printed on the pack), from the pack label (per 100 g)` : raised ? `per serving of ${serving_g} g (the pack prints ${plausible} g, smaller than a child usually eats, so a realistic minimum is used), from the pack label (per 100 g)` : `per serving of ${serving_g} g (the pack prints no serving, so this is a typical serving of this kind of food: ${SERVING_BASIS.has(kind) ? 'the US FDA reference amount' : 'our estimate'}), from the pack label (per 100 g)`, serving_g, serving_source: printed ? 'pack' : raised ? 'raised' : SERVING_BASIS.has(kind) ? 'reference' : 'estimated', reference_band: REFERENCE_BAND, inputs, bands: out.bands } };
 }
 
 const retailerOf = (url) => { try { return new URL(url).hostname.replace(/^www\./, '').split('.')[0]; } catch { return null; } };
@@ -269,7 +282,7 @@ export async function packsForRecipe(env, recipeId) {
       ORDER BY kidposhan_score IS NULL, kidposhan_score DESC, id`
   ).bind(k.kind).all();
   const results = dedupePacks(all).slice(0, 2);          // a recipe page shows the two best packs, not a wall of them
-  const band = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Do not use');
+  const band = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Rarely');
   return {
     kind: k.kind, label: k.label,
     packs: results.map((p) => ({ id: p.id, name: p.name, brand: p.brand, pack_size: p.pack_size, image_url: p.image_url, retailer: p.retailer, url: p.product_url,
@@ -294,7 +307,7 @@ export async function packsForRecipes(env, ids, { limit = 16 } = {}) {
     `SELECT id, kind, name, brand, pack_size, image_url, retailer, product_url, kidposhan_score, score_status FROM kp_ready_products
       WHERE status = 'approved' AND kind IN (${kinds.map(() => '?').join(',')})`
   ).bind(...kinds).all();
-  const band = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Do not use');
+  const band = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Rarely');
   const items = dedupePacks(packs).map((p) => ({ id: p.id, kind: p.kind, label: dishesByKind.get(p.kind).label, name: p.name, brand: p.brand, pack_size: p.pack_size, image_url: p.image_url,
     retailer: p.retailer, url: p.product_url, for: dishesByKind.get(p.kind).dishes,
     score: p.score_status === 'exact' && p.kidposhan_score != null ? { value: p.kidposhan_score, band: band(p.kidposhan_score) } : null }));

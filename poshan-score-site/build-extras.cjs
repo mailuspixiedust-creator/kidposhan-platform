@@ -2,7 +2,7 @@
 //   "Best breakfast cereal for 4 to 6 year olds"   (every food type, by age)
 //   "Bournvita vs Horlicks vs homemade"            (the best packs of a food type side by side, with homemade alternatives)
 // and the share links (WhatsApp, a QR code) that go on them. The text is data, not filler: counts, scores and the checks that differ.
-const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Do not use');
+const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Rarely');
 const AGES = [
   { key: '1-3y', slug: 'toddlers', phrase: 'toddlers (1 to 3 years)', short: 'toddlers', label: '1–3 years' },
   { key: '4-6y', slug: '4-6-year-olds', phrase: '4 to 6 year olds', short: '4 to 6 year olds', label: '4–6 years', extra: 'This covers a 5 year old.' },
@@ -79,15 +79,15 @@ function build(packsData, groups, recipes, ctx) {
         .filter((r) => r.sc != null).sort((x, y) => y.sc - x.sc || x.name.localeCompare(y.name));
       if (rows.length < 3) continue;
       const n = rows.length, top = rows[0];
-      const cnt = { Good: 0, OK: 0, 'Do not use': 0 }; for (const r of rows) cnt[tierOf(r.sc)]++;
+      const cnt = { Good: 0, OK: 0, 'Rarely': 0 }; for (const r of rows) cnt[tierOf(r.sc)]++;
       const slug = `${g.slug}-for-${a.slug}`, rel = `best/${slug}`, url = `${SITE}/${rel}`;
       const title = `Best ${low} for ${a.phrase} in India, ranked by Poshan Score`;
-      const desc = `${n} ${low} ranked for ${a.phrase} by Poshan Score. Top pick: ${top.name} (${top.sc}/100). ${cnt.Good} Good, ${cnt.OK} OK, ${cnt['Do not use']} Do not use.`;
+      const desc = `${n} ${low} ranked for ${a.phrase} by Poshan Score. Top pick: ${top.name} (${top.sc}/100). ${cnt.Good} Good, ${cnt.OK} OK, ${cnt['Rarely']} Rarely.`;
       const failCount = {}; if (a.key === '4-6y') for (const r of rows) for (const f of r.fails || []) if (f !== 'HFSS status') failCount[f] = (failCount[f] || 0) + 1;
       const common = Object.entries(failCount).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k]) => k.toLowerCase());
       const faq = [
         [`What is the best ${low.replace(/s$/, '')} for ${a.short}?`, `Of the ${n} ${low} we have scored for ${a.short}, ${top.name}${top.brand && !top.name.toLowerCase().includes(top.brand.toLowerCase()) ? ' by ' + top.brand : ''} scores highest: ${top.sc} out of 100 (${tierOf(top.sc)}).${a.extra ? ' ' + a.extra : ''}`],
-        [`Is ${low} healthy for ${a.short}?`, `It depends on the pack. For ${a.short}, ${cnt.Good} of the ${n} are Good (80 or more), ${cnt.OK} OK (50 to 79) and ${cnt['Do not use']} Do not use (under 50).${common.length ? ` The checks they most often fail are ${common.join(', ')}.` : ''} The score is for one serving as the label gives it, and the limits for sugar, salt and saturated fat are smaller for younger children.`],
+        [`Is ${low} healthy for ${a.short}?`, `It depends on the pack. For ${a.short}, ${cnt.Good} of the ${n} are Good (80 or more), ${cnt.OK} OK (50 to 79) and ${cnt['Rarely']} Rarely (under 50).${common.length ? ` The checks they most often fail are ${common.join(', ')}.` : ''} The score is for one serving as the label gives it, and the limits for sugar, salt and saturated fat are smaller for younger children.`],
         ['How is the Poshan Score worked out?', 'Ten yes-or-no checks on one serving: added sugar, sodium, saturated fat, trans fat, fibre, protein, preservatives, artificial additives, the first ingredient, and whether it is high in fat, sugar or salt. Each passed check is worth 10 points. The limits come from ICMR-NIN 2020, WHO and FSSAI and change with the age.'],
       ];
       const others = AGES.filter((x) => x.slug !== a.slug && g.rows.some(() => true)).map((x) => ({ x, slug: `${g.slug}-for-${x.slug}` }));
@@ -106,7 +106,7 @@ ${NAV}
 <p class="crumb"><a href="/">Home</a> › <a href="/best">Best by food type</a> › <a href="/best/${g.slug}">${esc(label)}</a> › ${esc(a.short)}</p>
 <h1>Best ${esc(low)} for ${esc(a.phrase)}</h1>
 <p>We have scored <b>${n}</b> ${esc(low)} for ${esc(a.phrase)}, worked out from the label for one serving. ${esc(a.extra || '')} ${esc(top.name)} comes first with ${top.sc} out of 100.</p>
-<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} Good (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} OK (50–79)</span><span style="background:${TIER_COLOR['Do not use']}">${cnt['Do not use']} Do not use (under 50)</span></div>
+<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} Good (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} OK (50–79)</span><span style="background:${TIER_COLOR['Rarely']}">${cnt['Rarely']} Rarely (under 50)</span></div>
 ${shareHtml(SITE, rel, `Best ${low} for ${a.short}, ranked by Poshan Score: top pick ${top.name} (${top.sc}/100).`)}
 <table class="rank">${rowsHtml}</table>
 <div class="faq"><h2>Common questions</h2>${faq.map(([q, an]) => `<h3>${esc(q)}</h3><p>${esc(an)}</p>`).join('')}</div>

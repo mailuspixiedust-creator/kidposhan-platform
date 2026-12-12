@@ -402,6 +402,20 @@ export async function scheduledRecipes(env, cron) {
       console.log('rescore-recipes', upto, finished);
     }
   } catch (e) { console.error('rescore-recipes', e); }
+  // once: realistic serving minimum, treat and severity holds, 'Rarely' (December): every pack at once, recipes 40 a run, approval kept
+  try { const done = await env.DB.prepare("SELECT 1 x FROM kp_ready_research WHERE kind = 'rescore:holds-v5'").first(); if (!done) { console.log('rescore-holds', JSON.stringify(await rescoreAllPacks(env))); await env.DB.prepare("INSERT INTO kp_ready_research (kind, last_run_at, found, runs) VALUES ('rescore:holds-v5', datetime('now'), 0, 999)").run(); } } catch (e) { console.error('rescore-holds', e); }
+  try {
+    const mark = await env.DB.prepare("SELECT found, runs FROM kp_ready_research WHERE kind = 'rescore:holds-v5-recipes'").first();
+    if (!mark || mark.runs < 999) {
+      const last = mark ? mark.found : 0;
+      const { results } = await env.DB.prepare('SELECT id FROM kp_recipes WHERE id > ? ORDER BY id LIMIT 40').bind(last).all();
+      for (const r of results) await scoreRecipe(env, r.id, { keepApproval: true });
+      const upto = results.length ? results[results.length - 1].id : last, finished = results.length < 40;
+      if (mark) await env.DB.prepare("UPDATE kp_ready_research SET found = ?, runs = ?, last_run_at = datetime('now') WHERE kind = 'rescore:holds-v5-recipes'").bind(upto, finished ? 999 : 1).run();
+      else await env.DB.prepare("INSERT INTO kp_ready_research (kind, last_run_at, found, runs) VALUES ('rescore:holds-v5-recipes', datetime('now'), ?, ?)").bind(upto, finished ? 999 : 1).run();
+      console.log('rescore-holds-recipes', upto, finished);
+    }
+  } catch (e) { console.error('rescore-holds-recipes', e); }
   // once: ricotta got its own, lighter food figures, so the recipes that list it are read and scored again (approval kept)
   try {
     const done = await env.DB.prepare("SELECT 1 x FROM kp_ready_research WHERE kind = 'rescore:ricotta-v1'").first();

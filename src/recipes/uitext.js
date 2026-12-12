@@ -25,11 +25,11 @@ export const hasWords = (s) => /\p{L}{2}/u.test(s);
 // words that must come out the same way in every translation of this site
 const KEEP = 'Poshan Score, KidPoshan, Open Food Facts, ICMR-NIN, NIN, FSSAI, WHO, ICMR, Bournvita, Horlicks, WhatsApp, Google, Bing';
 const GLOSSARY = {
-  hi: { Good: 'अच्छा', OK: 'ठीक', 'Do not use': 'न दें', Home: 'होम', Recipes: 'रेसिपी', Products: 'प्रोडक्ट', 'Meal Ideas': 'मील आइडिया', Rankings: 'रैंकिंग', 'Scan a pack': 'पैक स्कैन करें', Search: 'खोजें', Check: 'जाँचें' },
-  bn: { Good: 'ভালো', OK: 'মোটামুটি', 'Do not use': 'দেবেন না', Home: 'হোম', Recipes: 'রেসিপি', Products: 'প্রোডাক্ট', 'Meal Ideas': 'মিল আইডিয়া', Rankings: 'র‍্যাঙ্কিং', 'Scan a pack': 'প্যাক স্ক্যান করুন', Search: 'খুঁজুন', Check: 'দেখুন' },
-  id: { Good: 'Baik', OK: 'Cukup', 'Do not use': 'Jangan diberikan', Home: 'Beranda', Recipes: 'Resep', Products: 'Produk', 'Meal Ideas': 'Ide Menu', Rankings: 'Peringkat', 'Scan a pack': 'Pindai kemasan', Search: 'Cari', Check: 'Periksa' },
-  ms: { Good: 'Baik', OK: 'Sederhana', 'Do not use': 'Jangan diberi', Home: 'Laman Utama', Recipes: 'Resipi', Products: 'Produk', 'Meal Ideas': 'Idea Hidangan', Rankings: 'Kedudukan', 'Scan a pack': 'Imbas pek', Search: 'Cari', Check: 'Semak' },
-  gu: { Good: 'સારું', OK: 'ઠીક', 'Do not use': 'ન આપવું', Home: 'હોમ', Recipes: 'રેસીપી', Products: 'પ્રોડક્ટ', 'Meal Ideas': 'મીલ આઈડિયા', Rankings: 'રેન્કિંગ', 'Scan a pack': 'પેક સ્કેન કરો', Search: 'શોધો', Check: 'તપાસો' },
+  hi: { Good: 'अच्छा', OK: 'ठीक', 'Rarely': 'कभी-कभार', Home: 'होम', Recipes: 'रेसिपी', Products: 'प्रोडक्ट', 'Meal Ideas': 'मील आइडिया', Rankings: 'रैंकिंग', 'Scan a pack': 'पैक स्कैन करें', Search: 'खोजें', Check: 'जाँचें' },
+  bn: { Good: 'ভালো', OK: 'মোটামুটি', 'Rarely': 'কালেভদ্রে', Home: 'হোম', Recipes: 'রেসিপি', Products: 'প্রোডাক্ট', 'Meal Ideas': 'মিল আইডিয়া', Rankings: 'র‍্যাঙ্কিং', 'Scan a pack': 'প্যাক স্ক্যান করুন', Search: 'খুঁজুন', Check: 'দেখুন' },
+  id: { Good: 'Baik', OK: 'Cukup', 'Rarely': 'Sesekali saja', Home: 'Beranda', Recipes: 'Resep', Products: 'Produk', 'Meal Ideas': 'Ide Menu', Rankings: 'Peringkat', 'Scan a pack': 'Pindai kemasan', Search: 'Cari', Check: 'Periksa' },
+  ms: { Good: 'Baik', OK: 'Sederhana', 'Rarely': 'Sekali-sekala', Home: 'Laman Utama', Recipes: 'Resipi', Products: 'Produk', 'Meal Ideas': 'Idea Hidangan', Rankings: 'Kedudukan', 'Scan a pack': 'Imbas pek', Search: 'Cari', Check: 'Semak' },
+  gu: { Good: 'સારું', OK: 'ઠીક', 'Rarely': 'ક્યારેક જ', Home: 'હોમ', Recipes: 'રેસીપી', Products: 'પ્રોડક્ટ', 'Meal Ideas': 'મીલ આઈડિયા', Rankings: 'રેન્કિંગ', 'Scan a pack': 'પેક સ્કેન કરો', Search: 'શોધો', Check: 'તપાસો' },
 };
 const SCRIPT = { hi: /[ऀ-ॿ]/g, bn: /[ঀ-৿]/g, gu: /[઀-૿]/g };
 

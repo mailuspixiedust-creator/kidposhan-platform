@@ -22,7 +22,7 @@ function decorateEn(html, SITE, rel) {
 // the five ages of a page, as they were written in build-ideas: ages' reference limits come from refs[band]
 function localize({ pages, ctx, refs, TASTE_IDS_ORDER }) {
   const { esc, withMeta, SITE, RECIPE_CSS, TIER_COLOR, NAV, recName } = ctx;
-  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Do not use');
+  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Rarely');
   const num = (n) => Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
   const MAX_ON_PAGE = 30;
   const css = RECIPE_CSS + `
@@ -50,7 +50,7 @@ function localize({ pages, ctx, refs, TASTE_IDS_ORDER }) {
     for (const p of pages) p['h1_' + code] = words(p).h1;
     for (const p of pages) {
       const a = p.age, aFor = L.ageFor[a.id], n = p.list.length, top = p.list[0], { h1, lead } = words(p);
-      const cnt = { Good: 0, OK: 0, 'Do not use': 0 };
+      const cnt = { Good: 0, OK: 0, 'Rarely': 0 };
       for (const x of p.list) cnt[tierOf(x.sc)]++;
       const nm = (x) => recName(x.r.d ? x.r.d.name : x.r.it.name);
       const shown = p.list.slice(0, MAX_ON_PAGE);

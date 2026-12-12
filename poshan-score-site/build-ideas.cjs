@@ -28,7 +28,7 @@ const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
 function build({ recipes, refs, ctx }) {
   const { esc, withMeta, SITE, TIER_COLOR, RECIPE_CSS, NAV, recName, timeWord } = ctx;
-  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Do not use');
+  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Rarely');
   const num = (n) => Number(n).toLocaleString('en-IN', { maximumFractionDigits: 1 });
   const score = (r, age) => { const v = r.d && r.d.scores_by_age ? r.d.scores_by_age[age.key] : null; return v == null ? null : Number(v); };
   const suits = (r, age) => {
@@ -71,7 +71,7 @@ function build({ recipes, refs, ctx }) {
   const files = [], urls = [], membership = new Map();       // recipe id -> collection pages it is on (for its own page)
   for (const p of pages) {
     const a = p.age, n = p.list.length, top = p.list[0];
-    const cnt = { Good: 0, OK: 0, 'Do not use': 0 };
+    const cnt = { Good: 0, OK: 0, 'Rarely': 0 };
     for (const x of p.list) cnt[tierOf(x.sc)]++;
     const ref = refs && refs[a.band];
     const shown = p.list.slice(0, MAX_ON_PAGE);
