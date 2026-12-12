@@ -211,7 +211,7 @@ export async function searchRecipes(env, q) {
   };
 }
 
-const bandOf = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Do not use');
+const bandOf = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Rarely');
 
 // Mayonnaise can be made either way. For a Veg / Jain meal it reads "Eggless mayonnaise"; for Non-veg it stays "Mayonnaise".
 export function mayoFor(text) {
@@ -262,9 +262,10 @@ export async function recipeDetail(env, id, { pref = '', age = null, band = '', 
       buy: lite || i.ingredient_key === 'water' || r.world !== 'india' ? [] : await buyLinksFor(env, { key: i.ingredient_key, name: label }),
     });
   }
-  // The author's own steps are always the ones shown, set out as points (a long paragraph becomes one point per sentence), credited and
-  // linked to the original. Our own wording is used only for a recipe whose author gave no steps at all.
-  const authorSteps = (() => { try { return JSON.parse(r.instructions_json || '[]'); } catch { return []; } })();
+  // Whose method is shown. The author's own words only when the site has given permission (rights_status = granted): copying a method word
+  // for word without it is a copyright risk. Otherwise KidPoshan's own approved wording; otherwise no method, just a link to the original.
+  const rawAuthorSteps = (() => { try { return JSON.parse(r.instructions_json || '[]'); } catch { return []; } })();
+  const authorSteps = r.rights_status === 'granted' ? rawAuthorSteps : [];
   const kpSteps = !authorSteps.length && r.kp_steps_status === 'approved' ? JSON.parse(r.kp_steps_json || '[]') : [];
   let detail = {}; try { detail = JSON.parse(r.score_breakdown_json || '{}'); } catch { /* ignore */ }
   // the score for the child's age band (the reference band, 4-6 years, when no age is given)
@@ -293,7 +294,7 @@ export async function recipeDetail(env, id, { pref = '', age = null, band = '', 
     // the score for every age group (the pages' "at every age" table); a group not yet worked out for this recipe is left out
     how_often: r.how_often || null, how_often_why: r.how_often_why || null, diet_tags: String(r.diet_tags || '').split(',').filter(Boolean),
     scores_by_age: scoreVisible ? Object.fromEntries(Object.entries(AGE_GROUP_BAND).filter(([, b]) => detail.bands?.[b]).map(([k, b]) => [k, detail.bands[b].total])) : null,
-    score: scoreVisible ? { value: scoreValue, kind: r.score_status, band: forBand?.tier || bandOf(scoreValue), age_band: bandId, age_band_label: bandById(bandId).label, metrics: forBand?.metrics || null, capped: !!forBand?.capped, basis: detail.per_serving_basis ? `per serving (${detail.per_serving_basis} servings), against the day's reference` : null, inputs: detail.inputs || null, sources: detail.sources || null } : null,
+    score: scoreVisible ? { value: scoreValue, kind: r.score_status, band: forBand?.tier || bandOf(scoreValue), age_band: bandId, age_band_label: bandById(bandId).label, metrics: forBand?.metrics || null, capped: !!forBand?.capped, held: !!forBand?.held, held_by: forBand?.held_by || null, basis: detail.per_serving_basis ? `per serving (${detail.per_serving_basis} servings), against the day's reference` : null, inputs: detail.inputs || null, sources: detail.sources || null } : null,
     source: { name: creditName(r.source_name), url: r.source_url, rights_status: r.rights_status },
     kid_note: hasChilli(cleaned) && (age == null || age <= 72) ? KID_CHILLI_NOTE : null,
     // Verbatim method only when the source has granted rights; otherwise the UI links out.

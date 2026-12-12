@@ -267,7 +267,11 @@ const hiddenByOwner = await (await handleRecipesApi(new Request('https://w/api/k
 ok(hiddenByOwner.poshan_score === null && hiddenByOwner.score === null, 'Owner can hide one recipe score');
 db.prepare('UPDATE kp_recipes SET score_hidden = 0 WHERE id=?').run(rid);
 const shown = await (await handleRecipesApi(new Request('https://w/api/kp/recipes/' + rid), env, ctx)).json();
-ok(shown.score?.value === stored.score && shown.method_by === 'creator' && shown.method.length > 0, 'Score back on; the author steps are shown whatever the rights');
+ok(shown.score?.value === stored.score && shown.method_by === null && shown.method === null, 'Score back on; without the site\'s permission the author\'s steps are not shown (the page links to the original)');
+db.prepare("UPDATE kp_recipe_sources SET rights_status = 'granted' WHERE id = 9060").run();
+const withRights = await (await handleRecipesApi(new Request('https://w/api/kp/recipes/' + rid), env, ctx)).json();
+ok(withRights.method_by === 'creator' && withRights.method.length > 0, 'With the site\'s permission the author\'s steps are shown, credited');
+db.prepare("UPDATE kp_recipe_sources SET rights_status = 'not_requested' WHERE id = 9060").run();
 const orig = ['Roast 1 cup rava for 5 minutes.', 'Add water and cook 3 minutes.'];
 ok(checkRewrite(orig, ['Dry roast the rava (1 cup) for 5 minutes.', 'Pour in water and cook for 3 minutes.']) === null, 'Faithful rewrite accepted');
 ok(/numbers missing/.test(checkRewrite(orig, ['Roast the rava.', 'Add water and cook.'])), 'Rewrite that drops quantities/times is rejected');
@@ -275,7 +279,7 @@ const aiEnv = { ...env, AI: { run: async () => ({ response: 'Here you go: ["Dry 
 const rw = await rewriteSteps(aiEnv, rid);
 ok(/author/.test(rw.skipped || '') && db.prepare('SELECT kp_steps_status s FROM kp_recipes WHERE id=?').get(rid).s === 'none', "An author's steps are never rewritten: nothing is written and the recipe keeps no wording of ours");
 const liveNow = await (await handleRecipesApi(new Request('https://w/api/kp/recipes/' + rid), env, ctx)).json();
-ok(liveNow.method_by === 'creator' && liveNow.method.length > 0, "The author's steps are shown as points, never rewritten");
+ok(liveNow.method_by === null && /author/.test(rw.skipped || ''), "An author's steps are never rewritten, and without permission they are not shown either");
 // publishing by hand still needs steps (or the link-only choice) when none exist
 db.prepare("INSERT INTO kp_recipes (source_id, source_url, name, ingredients_raw_json, extraction_method, completeness, diet, age_min_months, age_max_months, review_status, instructions_json) VALUES (9060,'https://site.in/nosteps/','Needs Steps','[]','jsonld','complete','veg',24,72,'pending',?)").run(JSON.stringify([{ section: null, text: 'Cook it.' }]));
 const nsId = db.prepare("SELECT id FROM kp_recipes WHERE source_url='https://site.in/nosteps/'").get().id;
@@ -1068,7 +1072,15 @@ ok((await s2Q(24)).query.score_band === '1-3' && (await s2Q(132)).query.score_ba
   const E = await import('../../src/recipes/score2.js');
   const RP = await import('../../src/recipes/ready.js');
   const salty = E.scoreForBand({ basis: 'meal', protein: 8, fibre: 6, addedSugar: 0, satFat: 1, sodium: 3000, name: 'Dal', ingredients: ['Toor dal', 'Salt'] }, '4-6');
-  ok(salty.capped && salty.total === salty.sum * 10 && salty.total > 70 && salty.tier === 'OK', `A capped result keeps the real score (${salty.total}) and is rated OK, not clipped to 70`);
+  ok(salty.held && !salty.capped && salty.total === 40 && salty.raw_total === salty.sum * 10 && salty.tier === 'Rarely', `One serving far over the day's sodium (220%) is held at 40, Rarely: ${salty.total} (passes ${salty.sum} of 10)`);
+  const abitSalty = E.scoreForBand({ basis: 'meal', protein: 8, fibre: 6, addedSugar: 0, satFat: 1, sodium: 600, name: 'Dal', ingredients: ['Toor dal', 'Salt'] }, '4-6');
+  ok(abitSalty.capped && abitSalty.total === 70 && abitSalty.tier === 'OK', `A serving over the sodium line but not far over (44%) is held at 70, OK, and the number agrees with the tier: ${abitSalty.total}`);
+  const bar = E.scoreForBand({ basis: 'meal', snack: true, treat: true, protein: 3, fibre: 1, addedSugar: 1, satFat: 0.5, sodium: 20, name: 'Milk chocolate', ingredients: ['Milk solids', 'Cocoa butter', 'Sugar'] }, '4-6');
+  ok(bar.held && bar.total <= 40 && bar.tier === 'Rarely', 'A treat by kind can never be OK or Good, whatever else it passes: ' + bar.total);
+  const turkey = ['1-3', '4-6', '7-9'].map((b) => E.scoreForBand({ basis: 'meal', protein: 34, fibre: 2.4, addedSugar: 0, satFat: 2.7, sodium: 1043, name: 'Turkey meatballs', ingredients: ['Ground turkey', 'Chickpeas'] }, b).total);
+  ok(turkey[0] <= turkey[1] && turkey[1] <= turkey[2], 'A salty dish never scores higher for a toddler than for an older child: ' + turkey.join(', '));
+  const chocos = RP.scorePack({ protein_g: 7, fibre_g: 4, added_sugars_g: 30, saturated_fat_g: 1, sodium_mg: 190, serving_g: 12 }, 'Wheat flour, Sugar, Cocoa solids', "Kellogg's Chocos", 'breakfast_cereal');
+  ok(chocos.detail.serving_g === 30 && chocos.detail.serving_source === 'raised' && chocos.band !== 'Good' && chocos.band !== 'OK', `A 12 g printed serving of a sugary cereal is raised to a realistic 30 g and scored Rarely: ${chocos.score} ${chocos.band}`);
   const flakes = { protein_g: 6.7, fibre_g: 2.5, sugars_g: 9.2, added_sugars_g: 8, saturated_fat_g: 0.6, sodium_mg: 490 };
   const asPack = RP.scorePack(flakes, ['Corn grits', 'Sugar', 'Salt'], 'Corn Flakes', 'breakfast_cereal');
   ok(asPack.detail.inputs.basis === 'meal' && asPack.detail.inputs.serving_g === 40 && Math.abs(asPack.detail.inputs.sodium - 196) < 0.01, 'A pack is scored per serving (40 g of cereal, the FDA reference amount), like a recipe, not per 100 g');
@@ -1134,7 +1146,7 @@ ok((await s2Q(24)).query.score_band === '1-3' && (await s2Q(132)).query.score_ba
   const best = E2.scoreForBand({ basis: 'pack', protein: 20, fibre: 20, addedSugar: 0, satFat: 0, sodium: 0, name: 'Rolled oats', ingredients: ['Rolled oats'] }, '4-6');
   ok(best.total === 100 && best.tier === 'Good', 'A perfect product scores exactly 100: ' + best.total);
   const worst = E2.scoreForBand({ basis: 'pack', protein: 0, fibre: 0, addedSugar: 100, satFat: 100, sodium: 5000, name: 'Sugar', ingredients: ['Sugar', 'Hydrogenated vegetable fat', 'Preservative (E211)', 'Artificial flavour', 'Colour (E102)'] }, '4-6');
-  ok(worst.total <= 10 && worst.tier === 'Do not use', 'The worst possible product scores near 0: ' + worst.total);
+  ok(worst.total <= 10 && worst.tier === 'Rarely', 'The worst possible product scores near 0: ' + worst.total);
   ok(E2.methodSpec().tiers.at(-1).min === 0 && E2.methodSpec().scale.sum_range.join() === '0,10', 'The method page data says the score runs from 0');
 }
 

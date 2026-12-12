@@ -7,12 +7,17 @@
 //            reference (no division). A pack's label is per 100 g and is scaled to its serving size first.
 //   Metrics: 1 added sugar, 2 sodium, 3 saturated fat, 4 trans fat / hydrogenated oils, 5 fibre, 6 protein, 7 preservatives,
 //            8 artificial additives, 9 base-ingredient integrity, 10 HFSS (the worst of sugar, sodium and saturated fat).
-//   Cap:     a product that fails any one risk metric outright (score 3 or less on sugar, sodium, saturated fat or trans fat) cannot be rated above OK.
-//            The total shown is still the real sum of the ten marks, so two capped products can still be told apart; they carry a "capped" badge.
+//   Caps:    the score shown is never higher than the worst problem allows, so the number and its tier always agree:
+//            - failing a risk check (sugar, sodium, saturated fat or trans fat) holds the score at 70 at most (OK, never Good): "capped";
+//            - one serving taking twice the line or more (60% of the child's day for a meal, 30% for a snack or sweet), or a food that is a
+//              treat by kind (chocolate, sweets, ice cream, soft drinks...), holds the score at 40 at most (Rarely): "held".
+//            The count of checks passed is still given (sum), so the page can say "passes 7 of 10 checks, held at 40 because...".
 
 export const SCORE_VERSION = 'kp-score-v4';
 export const REFERENCE_BAND = '4-6';        // the band shown when no age is chosen
 export const CAP_SCORE = 70;
+export const LOW_CAP = 40;          // the most a treat, or a food far over a daily limit in one serving, can score (Rarely)
+export const SEVERE_FACTOR = 2;       // "far over": twice the pass line or more
 // A meal may take up to about 30% of the child's day of sugar, sodium or saturated fat before it fails. A snack or a sweet is a smaller part of the day
 // (about 10 to 15% of the day's energy), so it gets half the room: its share is doubled before the ladder is read, so it fails at 15%.
 export const SNACK_FACTOR = 2;
@@ -59,8 +64,8 @@ export const SCORE_COLUMN = { '1-3': 'score_13', '4-6': 'score_46', '7-9': 'scor
 
 // ten yes/no checks: the Poshan Score is the number passed times 10, so a product that passes everything is exactly 100 and one that passes nothing is 0
 export const stretch = (passed) => passed * 10;
-// 8-10 checks passed = Good, 5-7 = OK, 0-4 = Do not use
-export const totalBand = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Do not use');
+// 80-100 = Good, 50-79 = OK, 0-49 = Rarely (a treat now and then, not a regular food)
+export const totalBand = (v) => (v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Rarely');
 
 // share of the day's reference -> 1 (pass) or 0 (fail).
 // A risk metric (less is better) passes when one serving is under the line: 30% of the day for a meal, 15% for a snack or sweet (the snack's share is doubled first).
@@ -138,10 +143,17 @@ export function scoreForBand(input, bandId) {
   for (const x of m) x.pass = x.score === 1;
 
   const sum = m.reduce((a, x) => a + x.score, 0);                    // how many of the ten checks pass, 0 to 10
-  const total = stretch(sum);                                          // the Poshan Score: that times 10
-  // The total is the real count. A failed risk check (sugar, sodium, saturated fat or trans fat) holds the TIER at OK (never Good) and the result is marked capped.
-  const capped = [m[0], m[1], m[2], m[3]].some((x) => x.score === 0) && total > CAP_SCORE;
-  return { band: band.id, band_label: band.label, total, tier: totalBand(capped ? CAP_SCORE : total), sum, capped, metrics: m };
+  const raw = stretch(sum);                                            // the count times 10
+  // The score shown is held down by the worst problem, so the number and its tier always agree (see Caps at the top).
+  const severe = [['sugar', sugarPct], ['sodium', sodiumPct], ['satfat', satPct]].filter(([, pct]) => pct * lineF >= RISK_LINE * SEVERE_FACTOR);
+  const treat = !!input.treat;
+  const failsRisk = [m[0], m[1], m[2], m[3]].some((x) => x.score === 0);
+  let total = raw, held = false, capped = false, held_by = null;
+  if ((treat || severe.length) && raw > LOW_CAP) {
+    total = LOW_CAP; held = true;
+    held_by = treat ? 'treat' : severe.map(([id, pct]) => ({ id, share: Math.round(pct) }));
+  } else if (failsRisk && raw > CAP_SCORE) { total = CAP_SCORE; capped = true; }
+  return { band: band.id, band_label: band.label, total, raw_total: raw, tier: totalBand(total), sum, capped, held, held_by, metrics: m };
 }
 
 export function scoreAllBands(input) {
@@ -154,8 +166,8 @@ export function scoreAllBands(input) {
 export function methodSpec() {
   const yn = (yes, no) => [{ score: 1, rule: yes }, { score: 0, rule: no }];
   return {
-    version: SCORE_VERSION, scale: { min: 0, max: 1, total: 100, sum_range: [0, 10], formula: 'Poshan Score = the number of the ten checks a product passes, times 10. Each check is a plain yes (1) or no (0).' }, reference_band: REFERENCE_BAND, cap: { score: CAP_SCORE, because: 'failing the sugar, sodium, saturated-fat or trans-fat check', effect: 'holds the rating at OK; the score shown stays the real count and the item carries a capped badge' },
-    tiers: [{ name: 'Good', min: 80, max: 100 }, { name: 'OK', min: 50, max: 79 }, { name: 'Do not use', min: 0, max: 49 }],
+    version: SCORE_VERSION, scale: { min: 0, max: 1, total: 100, sum_range: [0, 10], formula: 'Poshan Score = the number of the ten checks a product passes, times 10, held at 70 when a sugar, salt, saturated-fat or trans-fat check fails and at 40 for a treat or a serving far over a daily limit. Each check is a plain yes (1) or no (0).' }, reference_band: REFERENCE_BAND, cap: { score: CAP_SCORE, because: 'failing the sugar, sodium, saturated-fat or trans-fat check', effect: 'the score is held at 70 at most (OK, never Good)' }, hold: { score: LOW_CAP, because: 'one serving taking twice the pass line or more of the day\'s sugar, sodium or saturated fat, or a food that is a treat by kind (chocolate, sweets, ice cream, soft drinks)', effect: 'the score is held at 40 at most (Rarely)' },
+    tiers: [{ name: 'Good', min: 80, max: 100 }, { name: 'OK', min: 50, max: 79 }, { name: 'Rarely', min: 0, max: 49 }],
     bands: BANDS.map((b) => ({ id: b.id, label: b.label, reference: b.ref })),
     nin_bands: ALL_BANDS.map((b) => ({ id: b.id, label: b.label, reference: b.ref })),
     bases: { snack: "A meal passes the sugar, sodium and saturated-fat checks when one serving takes under " + RISK_LINE + "% of the child's day. A snack, sweet or sweet drink is a smaller part of the day, so it passes only under " + RISK_LINE / SNACK_FACTOR + "%.", serving: "Every food, packaged or cooked, is measured per realistic serving, and the full serving is compared with the age band's full daily reference. A pack's label is per 100 g, so it is scaled to the serving size first." },

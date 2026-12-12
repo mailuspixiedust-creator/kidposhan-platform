@@ -85,7 +85,11 @@ function ogImage() {
 
 const AGE_LABEL = { '6-12m': '6–12 months', '1-3y': '1–3 years', '4-6y': '4–6 years', '7-9y': '7–9 years', '10-12y': '10–12 years', '13-15y': '13–15 years', '16-18y': '16–18 years', adult: 'Adults' };
 const slugOf = (p) => `${p.id}-${String(p.name || 'product').toLowerCase().replace(/&/g, ' and ').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '')}`;
-const TIER_COLOR = { Good: '#3F6B3C', OK: '#B5790A', 'Do not use': '#A6402A' };
+// Why a score is held at 40 (Rarely): a treat by kind or by sugar, or one serving far over a daily limit.
+const WHAT = { sugar: 'added sugar', sodium: 'salt (sodium)', satfat: 'saturated fat' };
+const heldWhy = (x) => !x || !x.held ? '' : x.held_by === 'treat' ? 'Held at 40 because it is a sweet treat: fine now and then, not as a regular food.'
+  : Array.isArray(x.held_by) && x.held_by.length ? `Held at 40 because one serving has ${x.held_by.map((h) => `${h.share}% of the day's ${WHAT[h.id] || h.id}`).join(' and ')}.` : 'Held at 40.';
+const TIER_COLOR = { Good: '#3F6B3C', OK: '#B5790A', 'Rarely': '#A6402A' };
 
 // Packs of the same kind that score higher, for the page of a pack that is not already Good: up to three, best first, one per brand where it can.
 function swapsFor(it, all) {
@@ -133,7 +137,7 @@ function productPage(p, slug, extra = {}) {
 <script type="application/ld+json">${JSON.stringify(ld)}</script>
 <style>
 :root{--bg:#FDFBF6;--ink:#221A12;--dim:#6B5D4B;--line:#E7DFCE;--green:#3F6B3C;--card:#fff}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130E;--ink:#F3ECDD;--dim:#B7A98F;--line:#3A3226;--card:#221C14}}
+/* one cream look on every page, as on the home page (no dark version) */
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 nav{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 nav a{color:var(--ink);text-decoration:none;font-size:14px}nav .brand{font-weight:700;margin-right:auto;white-space:nowrap}
@@ -157,7 +161,7 @@ ${SHARE_CSS}${MORETOP_CSS}.packs .mt-card img{object-fit:contain;background:#fff
 <p class="crumb"><a href="/">Home</a> › <a href="/products">Products</a> › ${esc(p.category)}</p>
 <h1>Is ${esc(nm)} healthy for kids?</h1>
 <div class="hero">${p.image_url ? `<img src="${esc(p.image_url)}" alt="${esc(nm)}" loading="eager" referrerpolicy="no-referrer">` : '<div></div>'}
-<div class="score" id="kpscore"><b>${score}</b><div><div><strong>${esc(p.capped ? 'OK (capped)' : p.band)}</strong></div><span>Poshan Score for ${esc(p.age_label)}, out of 100${p.capped ? '. Held at OK because one risk check failed.' : ''}</span></div></div></div>
+<div class="score" id="kpscore"><b>${score}</b><div><div><strong>${esc(p.capped ? 'OK (capped)' : p.band)}</strong></div><span>Poshan Score for ${esc(p.age_label)}, out of 100${p.held ? '. ' + esc(heldWhy(p)) : p.capped ? '. Held at OK because one risk check failed.' : ''}</span></div></div></div>
 <div id="kpm"></div><div id="kpclaim"></div>
 <p>${esc(p.brand ? p.brand + ' · ' : '')}${esc(p.kind_label || '')}${p.pack_size ? ' · ' + esc(p.pack_size) : ''}. Scored ${esc(p.basis || 'per serving')}. The same product scores differently for different ages, because a younger child's daily limit for sugar, salt and saturated fat is smaller.</p>
 ${extra.swaps && extra.swaps.length ? `<h2>Better-scoring ${esc((p.kind_label || 'packs').toLowerCase())}</h2><p>${esc(nm)} scores ${score} for ${esc(p.age_label)}. These score higher on the same ten checks:</p><ul class="swaps">${extra.swaps.map((x) => `<li><a href="/products/${x.slug}">${esc(String(x.item.name).split('|')[0].replace(/\s+/g, ' ').trim())}</a> <span class="fine">${esc(x.item.brand || '')}</span> <b style="background:${TIER_COLOR[x.item.capped ? 'OK' : x.item.band] || TIER_COLOR.Good}">${Math.round(x.item.score)}</b></li>`).join('')}</ul>` : ''}
@@ -200,7 +204,7 @@ const recName = (n) => String(n || 'Recipe').split('|')[0].replace(/\s+/g, ' ').
 const isoTime = (m) => (m >= 60 ? `PT${Math.floor(m / 60)}H${m % 60 ? (m % 60) + 'M' : ''}` : `PT${m}M`);
 const timeWord = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}` : `${m} min`);
 const RECIPE_CSS = `:root{--bg:#FDFBF6;--ink:#221A12;--dim:#6B5D4B;--line:#E7DFCE;--green:#3F6B3C;--card:#fff;--link:#2F5A2C}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17130E;--ink:#F3ECDD;--dim:#B7A98F;--line:#3A3226;--card:#221C14;--link:#9CC98F}}
+/* one cream look on every page, as on the home page (no dark version) */
 a{color:var(--link)}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,Segoe UI,sans-serif}
 nav{display:flex;align-items:center;gap:14px;padding:12px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 nav a{color:var(--ink);text-decoration:none;font-size:14px}nav .brand{font-weight:700;margin-right:auto;white-space:nowrap}
@@ -238,7 +242,7 @@ function recipePage(d, slug, extra = {}) {
   const nutr = { protein: val('protein'), fibre: val('fibre'), satfat: val('satfat'), sugar: val('sugar'), sodium: val('sodium') };
   const est = sc.kind !== 'exact';
   const faq = [
-    [`Is ${nm} healthy for kids?`, `${nm} scores ${score} out of 100 (${sc.capped ? 'OK, held by a risk check' : sc.band}) for ${sc.age_band_label || 'ages 4 to 6'}. It passes ${passed} of the 10 checks${failed.length ? ` and loses points on ${failed.slice(0, 4).join(', ')}` : ''}.`],
+    [`Is ${nm} healthy for kids?`, `${nm} scores ${score} out of 100 (${sc.capped ? 'OK, held by a risk check' : sc.band}) for ${sc.age_band_label || 'ages 4 to 6'}. It passes ${passed} of the 10 checks${failed.length ? ` and loses points on ${failed.slice(0, 4).join(', ')}` : ''}.${sc.held ? ' ' + heldWhy(sc) : ''}`],
     ...(ages.length > 1 ? [[`What age is ${nm} best for?`, `It scores highest, ${top} out of 100, for ${topAges.slice(0, 3).join(' and ')}${low != null && low < top ? `, and lowest, ${low}, for ${(ages.find(([, v]) => v === low) || [''])[0] ? (AGE_LABEL[(ages.find(([, v]) => v === low) || [''])[0]] || '').toLowerCase() : 'the youngest ages'}` : ''}. The same dish scores differently as a child grows, because the daily limits for sugar, salt and saturated fat grow with them.`]] : []),
     ['How is the Poshan Score worked out?', 'Ten yes-or-no checks on one serving: added sugar, sodium, saturated fat, trans fat, fibre, protein, preservatives, artificial additives, the first ingredient, and whether it is high in fat, sugar or salt. Each passed check is worth 10 points. The limits come from ICMR-NIN 2020, WHO and FSSAI and change with the age.'],
   ];
@@ -251,9 +255,13 @@ ${(extra.collections || []).length ? `<h2>More ideas</h2><p>${extra.collections.
   const diet = DIET_WORD[d.diet] || '', meals = (d.meals || []).map((o) => MEAL_LABEL[o]).filter(Boolean);
   // search results show about 60 characters: a long name is cut at a word, and a dish that several creators share is told apart by its creator
   let shortNm = nm;
-  if (nm.length > 50) { shortNm = nm.slice(0, 50).replace(/\s+\S*$/, ''); if (shortNm.lastIndexOf('(') > shortNm.lastIndexOf(')')) shortNm = shortNm.slice(0, shortNm.lastIndexOf('(')).trim(); }
+  if (nm.length > 50) {
+    shortNm = nm.slice(0, 50).replace(/\s+\S*$/, ''); if (shortNm.lastIndexOf('(') > shortNm.lastIndexOf(')')) shortNm = shortNm.slice(0, shortNm.lastIndexOf('(')).trim();
+    // never end on a joining word: "…Stewed Zucchini and" reads as a broken title in Google
+    shortNm = shortNm.replace(/(?:[\s,&|\-–:]+(?:and|with|or|of|in|on|the|a|an|for|to|&))+\s*$/i, '').replace(/[\s,&|\-–:]+$/, '');
+  }
   const title = `${shortNm}${/recipe/i.test(shortNm) ? '' : ' recipe'} for kids: Poshan Score ${score}/100${d.sharedName ? ` (${credit})` : ''}`;
-  const desc = `${nm}${diet ? ', a ' + diet.toLowerCase() + ' recipe' : ''} by ${credit}. It scores ${score} out of 100 (${sc.capped ? 'held at OK' : sc.band}) on the Poshan Score for ${sc.age_band_label || 'ages 4–6'}. See the ingredients, the time it takes and the score for every age group, from toddlers to adults.`;
+  const desc = `${nm}${diet ? ', a ' + diet.toLowerCase() + ' recipe' : ''} by ${credit}. It scores ${score} out of 100 (${sc.held ? 'Rarely' : sc.capped ? 'held at OK' : sc.band}) on the Poshan Score for ${sc.age_band_label || 'ages 4–6'}. See the ingredients, the time it takes and the score for every age group, from toddlers to adults.`;
   const byAge = Object.entries(d.scores_by_age || {}).map(([a, v]) => `<tr><td>${esc(AGE_LABEL[a] || a)}</td><td class="m"><b>${v}</b>/100</td></tr>`).join('');
   const ings = (d.ingredients || []).map((i) => i.raw_text).filter((t) => t && !/^(null|undefined|\s)+$/i.test(String(t)));
   const steps = Array.isArray(d.method) ? d.method : [];
@@ -273,7 +281,7 @@ ${(extra.collections || []).length ? `<h2>More ideas</h2><p>${extra.collections.
   if (nutrRows.length) ld.nutrition = { '@type': 'NutritionInformation', servingSize: 'one serving', ...(nutr.protein != null ? { proteinContent: `${nutr.protein} g` } : {}), ...(nutr.fibre != null ? { fiberContent: `${nutr.fibre} g` } : {}), ...(nutr.satfat != null ? { saturatedFatContent: `${nutr.satfat} g` } : {}), ...(nutr.sodium != null ? { sodiumContent: `${nutr.sodium} mg` } : {}) };
   const ldFaq = { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) };
   const ldCrumb = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', item: SITE + '/' }, { name: 'Recipes', item: SITE + '/recipes' }, ...(extra.mealCrumb ? [{ name: cap1(extra.mealCrumb.h1.replace(/^Healthy /, '')), item: `${SITE}/ideas/${extra.mealCrumb.slug}` }] : []), { name: nm, item: url }].map((c, i) => ({ '@type': 'ListItem', position: i + 1, name: c.name, item: c.item })) };
-  const facts = [d.total_minutes ? '⏱ ' + timeWord(d.total_minutes) : '', d.servings ? 'Serves ' + d.servings : '', diet, ...meals, d.age_min_months ? 'From ' + (d.age_min_months < 12 ? d.age_min_months + ' months' : Math.floor(d.age_min_months / 12) + ' years') : ''].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join('');
+  const facts = [d.total_minutes ? '⏱ ' + timeWord(d.total_minutes) : '', d.servings ? 'Serves ' + String(d.servings).replace(/^\s*serves\s*/i, '') : '', diet, ...meals, d.age_min_months ? 'From ' + (d.age_min_months < 12 ? d.age_min_months + ' months' : Math.floor(d.age_min_months / 12) + ' years') : ''].filter(Boolean).map((f) => `<span>${esc(f)}</span>`).join('');
   let html = `<!doctype html>
 <html lang="en-IN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title>
@@ -290,12 +298,12 @@ ${howLine(d)}
 ${shareHtml(SITE, `recipes/${slug}`, `${nm}: Poshan Score ${score}/100 for ${sc.age_band_label || 'ages 4–6'}.`)}
 ${topMore}
 <div id="kpm" style="margin:18px 0 6px"></div>
-<p>${esc(nm)} scores <b>${score}</b> out of 100 (${esc(sc.capped ? 'OK, held by a risk check' : sc.band)}) for ${esc(sc.age_band_label || 'ages 4–6')}, worked out for one serving. The same dish scores differently for different ages, because a younger child's daily limit for sugar, salt and saturated fat is smaller.</p>
+<p>${esc(nm)} scores <b>${score}</b> out of 100 (${esc(sc.capped ? 'OK, held by a risk check' : sc.band)}) for ${esc(sc.age_band_label || 'ages 4–6')}, worked out for one serving.${sc.held ? ' ' + esc(heldWhy(sc)) : ''} The same dish scores differently for different ages, because a younger child's daily limit for sugar, salt and saturated fat is smaller.</p>
 ${d.kid_note ? `<p class="note">${esc(d.kid_note)}</p>` : ''}
 <h2>The score at every age</h2><table>${byAge || '<tr><td>Open the recipe to see the score for your child\'s age.</td></tr>'}</table>
 ${fitHtml}
 ${ings.length ? `<h2>Ingredients</h2>${shopHtml(ings, nm, `${SITE}/recipes/${slug}`, d.id)}` : ''}
-${stepsHtml ? `<h2>Method</h2>${stepsHtml}<p class="fine">Method by ${esc(credit)}${d.source?.url ? `. <a href="${esc(d.source.url)}" target="_blank" rel="noopener">See the original recipe</a>` : ''}.</p>` : (d.source?.url ? `<p><a class="cta alt" href="${esc(d.source.url)}" target="_blank" rel="noopener">See the method on ${esc(credit)}</a></p>` : '')}
+${stepsHtml ? `<h2>Method</h2>${stepsHtml}<p class="fine">${d.method_by === 'kidposhan' ? `Steps in KidPoshan's own words. Recipe idea from ${esc(credit)}` : `Method by ${esc(credit)}`}${d.source?.url ? `. <a href="${esc(d.source.url)}" target="_blank" rel="noopener">See the original recipe</a>` : ''}.</p>` : (d.source?.url ? `<p><a class="cta alt" href="${esc(d.source.url)}" target="_blank" rel="noopener">See the method on ${esc(credit)}</a></p>` : '')}
 ${moreHtml}
 <p style="margin-top:22px"><a class="cta" href="/meal-ideas#/r/${d.id}">Save it, check it for your child's age and plan your week</a><a class="cta alt" href="/recipes">More recipes</a></p>
 <p class="fine">Poshan Score is an independent rating, not a certification, and the age guide is general, not medical advice. Recipe text and photos belong to their creators and link back to the original.</p>
@@ -311,7 +319,7 @@ function recipesIndexPage(items) {
   for (const r of items) { const g = (r.occasions || []).find((o) => MEAL_LABEL[o]) || 'other'; (groups[g] = groups[g] || []).push(r); }
   const order = [...Object.keys(MEAL_LABEL), 'other'].filter((g) => groups[g]);
   const sections = order.map((g) => `<section class="grp"><h2>${g === 'other' ? 'More recipes' : MEAL_LABEL[g]} <small class="fine">(${groups[g].length})</small></h2><ul>${groups[g].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).map((r) => {
-    const tier = r.score >= 80 ? 'Good' : r.score >= 50 ? 'OK' : 'Do not use';
+    const tier = r.score >= 80 ? 'Good' : r.score >= 50 ? 'OK' : 'Rarely';
     return `<li><b style="background:${TIER_COLOR[tier]}">${Math.round(r.score)}</b><a href="/recipes/${slugOf({ id: r.id, name: recName(r.name) })}">${esc(recName(r.name))}</a><small>${esc(r.minutes ? timeWord(r.minutes) : '')} · ${esc(r.by || '')}</small></li>`; }).join('')}</ul></section>`).join('');
   let html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -507,13 +515,25 @@ call('/api/kp/newsletter/subscribe',{method:'POST',headers:{'content-type':'text
         const sameMeal = myMeal && (o.it.occasions || []).includes(myMeal) ? 1 : 0;
         const sharedWords = [...r.words].filter((w) => o.words.has(w)).length;
         return { o, rank: shared * 3 + Math.min(sharedWords, 2) * 3 + sameMeal * 2 + (o.it.diet === r.it.diet ? 1 : 0) };
-      }).filter((x) => x.rank >= 5).sort((a, b) => b.rank - a.rank || b.o.it.score - a.o.it.score || a.o.it.id - b.o.it.id).slice(0, 6)
+      }).filter((x) => x.rank >= 5).sort((a, b) => (b.rank + (b.o.it.world === 'india' ? 3 : 0)) - (a.rank + (a.o.it.world === 'india' ? 3 : 0)) || b.o.it.score - a.o.it.score || a.o.it.id - b.o.it.id).slice(0, 6)
         .map((x) => ({ slug: x.o.slug, name: recName(x.o.d.name), score: Math.round(x.o.d.score.value ?? x.o.it.score), by: x.o.it.by, img: x.o.d.image_url || null }));
       if (sim.length < 3) {
         const got = new Set(sim.map((x) => x.slug));
         have.filter((o) => o !== r && !got.has(o.slug) && o.d.poshan_score >= 80 && o.d.image_url && o.it.diet === r.it.diet && (!myMeal || (o.it.occasions || []).includes(myMeal)))
           .sort((a, b) => b.it.score - a.it.score || a.it.id - b.it.id).slice(0, 3 - sim.length)
           .forEach((o) => sim.push({ slug: o.slug, name: recName(o.d.name), score: Math.round(o.d.score.value ?? o.it.score), by: o.it.by, img: o.d.image_url || null }));
+      }
+      // A recipe from outside India still points Indian parents to Indian dishes: the first three suggestions (the ones shown near the top) hold
+      // at least two Indian recipes of the same diet and meal, best scored first.
+      if (r.it.world !== 'india') {
+        const indianTop = sim.slice(0, 3).filter((x) => (have.find((o) => o.slug === x.slug)?.it.world) === 'india').length;
+        if (indianTop < 2) {
+          const got = new Set(sim.map((x) => x.slug));
+          const add = have.filter((o) => o !== r && !got.has(o.slug) && o.it.world === 'india' && o.d.poshan_score >= 80 && o.d.image_url && o.it.diet === r.it.diet && (!myMeal || (o.it.occasions || []).includes(myMeal)))
+            .sort((a, b) => b.it.score - a.it.score || a.it.id - b.it.id).slice(0, 2 - indianTop)
+            .map((o) => ({ slug: o.slug, name: recName(o.d.name), score: Math.round(o.d.score.value ?? o.it.score), by: o.it.by, img: o.d.image_url || null }));
+          sim.splice(0, 0, ...add); sim.length = Math.min(sim.length, 6);
+        }
       }
       const cols = (ideas.membership.get(r.it.id) || []).filter((p) => p.age.generic).slice(0, 8).map((p) => ({ slug: p.slug, h1: p.h1 }));
       const crumb = (ideas.membership.get(r.it.id) || []).find((p) => p.kind === 'meal' && p.age.generic && p.meal && (myMeal === 'snack_4pm' ? p.meal.id === 'snack' : p.meal.id === myMeal));

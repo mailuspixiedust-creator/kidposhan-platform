@@ -325,7 +325,7 @@
   .tf-card b{ font-size:14.5px; font-weight:600; line-height:1.25; grid-column:1/-1; }
   .tf-card span{ font-size:12.5px; color:var(--ink-dim); }
   .tf-card em{ font-style:normal; background:#3F6B3C; color:#fff; border-radius:999px; padding:3px 10px; font:700 12.5px/1 var(--font-body); }
-  .tf-card em[data-b="Good"]{ background:#4C9A74; } .tf-card em[data-b="OK"]{ background:var(--gold); color:#2b1c05; } .tf-card em[data-b="Do not use"]{ background:#A6402A; }
+  .tf-card em[data-b="Good"]{ background:#4C9A74; } .tf-card em[data-b="OK"]{ background:var(--gold); color:#2b1c05; } .tf-card em[data-b="Rarely"]{ background:#A6402A; }
   .plan-btn{ display:inline-block; margin:18px 0 0; background:#3F6B3C; color:#fff; padding:14px 26px; border-radius:999px; font:600 15px/1 var(--font-body); text-decoration:none; box-shadow:0 10px 22px -14px rgba(63,107,60,.9); }
   .stats3{ display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:30px 0 0; }
   .stat3{ background:var(--card); border:1px solid var(--card-line); border-radius:14px; padding:14px 18px; }
@@ -467,7 +467,7 @@
   <div class="section-head">
     <div class="section-eyebrow">How we rate</div>
     <h2 class="section-title">Ten things we check, every time.</h2>
-    <p class="section-sub">The same rubric for every product on the shelf — theirs and ours. Ten yes-or-no checks, each worth 10 points, worked out for the age group (and, from 10 years, boy or girl, man or woman) and one realistic serving. Six are numbers off the label, measured against that group's daily reference. Three are checks on the ingredient list. The tenth fails if the sugar, sodium or saturated-fat check fails. Full citations and thresholds on the <a href="age-metrics.html">Age &amp; Metrics</a> page.</p>
+    <p class="section-sub">The same rubric for every product on the shelf, and no brand pays to be here. Ten yes-or-no checks, each worth 10 points, worked out for the age group (and, from 10 years, boy or girl, man or woman) and one realistic serving. Six are numbers off the label, measured against that group's daily reference. Three are checks on the ingredient list. The tenth fails if the sugar, sodium or saturated-fat check fails. A food that fails one of those is held at 70 at most, and a sweet treat, or one serving far over a day's limit, at 40. Full citations and thresholds on the <a href="age-metrics.html">Age &amp; Metrics</a> page.</p>
   </div>
   <div class="metrics-grid" id="metricsGrid">
     <div class="metric-card c-red"><div class="bar"></div><h4>Added Sugar</h4><p>Yes if one serving stays under 30% of the day's free-sugar limit for that age group (15% for snacks and sweets). The limit is 5% of energy, from WHO, on ICMR-NIN energy.</p></div>
@@ -526,7 +526,7 @@ window.KP_PRODUCT_PAGES={"3":"3-foodrx-instant-ragi-dosa-mix-high-protein-and-fi
   const $ = (id) => document.getElementById(id);
   const esc = (t) => String(t == null ? '' : t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const nice = (n) => { const t = String(n || '').split('|')[0].replace(/\(.*?\)/g, '').replace(/\brecipes?\b/ig, '').replace(/\s+/g, ' ').trim(); return t || String(n || ''); };
-  const bandOf = (v, c) => (c ? 'OK' : v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Do not use');
+  const bandOf = (v, c) => (c ? 'OK' : v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Rarely');
   const openSearch = (q) => { if (window.kpSearch) window.kpSearch.open(q || '', null); else location.href = 'products.html'; };
   // the search box in the recipes area: the same search as the Search button, with what was typed
   // the box under the tiffin ideas finds recipes (never packs) and swaps the cards below it: no pop-up

@@ -199,10 +199,10 @@ body{background:radial-gradient(1100px 420px at 50% -140px,var(--leaf-2),transpa
 .badge small{margin:1px 0 0;font:700 8px/1 var(--body);letter-spacing:.04em;text-transform:uppercase;color:inherit;opacity:.85}
 .badge[data-band="Good"]{background:var(--leaf);color:var(--paper)}
 .badge[data-band="OK"]{background:var(--turmeric);color:#2B1D00}
-.badge[data-band="Do not use"]{background:var(--chilli);color:#fff}
+.badge[data-band="Rarely"]{background:var(--chilli);color:#fff}
 .score[data-band="Good"] b{background:var(--leaf);border-color:var(--leaf);color:var(--paper)}
 .score[data-band="OK"] b{background:var(--turmeric);border-color:var(--turmeric);color:#2B1D00}
-.score[data-band="Do not use"] b{background:var(--chilli);border-color:var(--chilli);color:#fff}
+.score[data-band="Rarely"] b{background:var(--chilli);border-color:var(--chilli);color:#fff}
 .score b{box-shadow:0 6px 14px -6px rgba(0,0,0,.4)}
 
 /* recipe hero */
@@ -278,7 +278,7 @@ h1,h2,h3{font-family:var(--display)}
 .lg{font-family:var(--mono);font-size:11px;letter-spacing:.04em;padding:4px 11px;border-radius:100px;color:#fff}
 .lg[data-band="Good"]{background:var(--leaf)}
 .lg[data-band="OK"]{background:var(--turmeric);color:#2B1D00}
-.lg[data-band="Do not use"]{background:var(--chilli)}
+.lg[data-band="Rarely"]{background:var(--chilli)}
 .banner{margin:14px 18px;padding:12px 14px;border-radius:14px;background:var(--turmeric-2);font-size:15px}
 
 /* ingredients: smaller type */
@@ -784,7 +784,7 @@ async function packsFor(r){
 }
 
 /* ===== presentation helpers ===== */
-const bandOf=v=>v>=80?'Good':v>=50?'OK':'Do not use';
+const bandOf=v=>v>=80?'Good':v>=50?'OK':'Rarely';
 // "Vegetable Biryani Recipe (Pressure Cooker Veg Biryani)" -> "Vegetable Biryani"; source titles often repeat themselves with "|".
 const nice=n=>{const t=String(n||'').split('|')[0].replace(/\(.*?\)/g,'').replace(/\brecipes?\b/ig,'').replace(/\s+/g,' ').trim();return t||String(n||'')};
 // A photo laid over the drawn illustration: if the photo fails to load (hot-link blocked, deleted), the illustration is simply what shows.
@@ -1018,7 +1018,7 @@ function renderMenu(){
     else{
       if(r.length<20) html+=`<p class="note">${r.length} recipes suit this age and preference so far. More are being added.</p>`;
       html+=`<div class="shuffle-row"><button class="kbtn alt" id="shuffle" type="button">⟲ Shuffle ideas</button><span>A random pick from recipes scoring 70 or more. Press Shuffle for a new set.</span></div>`;
-      html+=`<div class="legend pad" aria-label="Poshan Score bands"><span class="lg" data-band="Good">80+ Good</span><span class="lg" data-band="OK">50–79 OK</span><span class="lg" data-band="Do not use">Below 50 Do not use</span></div>`;
+      html+=`<div class="legend pad" aria-label="Poshan Score bands"><span class="lg" data-band="Good">80+ Good</span><span class="lg" data-band="OK">50–79 OK</span><span class="lg" data-band="Rarely">Below 50 Rarely</span></div>`;
       for(const [m,t] of [['exact','Best for today'],['any_season','Good any season'],['related','More ideas to try']]){
         const g=r.filter(x=>x.match===m).sort(byScore); if(!g.length) continue;
         html+=`<div class="shelf-head"><h2>${t}</h2><span>${g.length} ${g.length===1?'idea':'ideas'}</span></div>

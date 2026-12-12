@@ -19,7 +19,7 @@ const AGE_SHORT = { '1-3y': '1–3', '4-6y': '4–6', '7-9y': '7–9', '10-12y':
 
 function build(packs, ctx) {
   const { esc, withMeta, SITE, TIER_COLOR, RECIPE_CSS, NAV, slugOf } = ctx;
-  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Do not use');
+  const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Rarely');
   const nameOf = (it) => String(it.name || '').split('|')[0].replace(/\s+/g, ' ').trim();
   const brands = [];
   for (const b of BRANDS) {
@@ -48,14 +48,14 @@ function build(packs, ctx) {
   for (const b of brands) {
     const rows = b.rows, n = rows.length, top = rows[0], low = rows[n - 1];
     const range = top.score === low.score ? `${top.score}` : `${low.score} to ${top.score}`;
-    const cnt = { Good: 0, OK: 0, 'Do not use': 0 };
+    const cnt = { Good: 0, OK: 0, 'Rarely': 0 };
     for (const r of rows) cnt[tierOf(r.score)]++;
     const failCount = {};
     for (const r of rows) for (const m of r.metrics) if (m.score === 0 && m.name !== 'HFSS status') failCount[m.name] = (failCount[m.name] || 0) + 1;
     const common = Object.entries(failCount).sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).slice(0, 3).map(([k]) => k.toLowerCase());
     const others = brands.filter((x) => x.slug !== b.slug);
     const sugar = reading(top, 'Added sugar');
-    const verdict = cnt.Good === n ? `All ${n} are Good.` : cnt['Do not use'] === n ? `All ${n} are Do not use.` : `${cnt.Good} Good, ${cnt.OK} OK and ${cnt['Do not use']} Do not use.`;
+    const verdict = cnt.Good === n ? `All ${n} are Good.` : cnt['Rarely'] === n ? `All ${n} are Rarely.` : `${cnt.Good} Good, ${cnt.OK} OK and ${cnt['Rarely']} Rarely.`;
     const url = `${SITE}/brands/${b.slug}`;
     const title = `Is ${b.name} healthy for kids? Poshan Score of every ${b.name} pack`;
     const desc = `We scored ${n} ${b.name} packs for children. For a child aged 4 to 6 they score ${range} out of 100. See sugar, salt, protein and the score for every age from toddlers to adults.`;
@@ -81,7 +81,7 @@ ${NAV}
 <p class="crumb"><a href="/">Home</a> › <a href="/brands">Health drink brands</a> › ${esc(b.name)}</p>
 <h1>Is ${esc(b.name)} healthy for kids?</h1>
 <p>We scored <b>${n}</b> ${esc(b.name)} ${n === 1 ? 'pack' : 'packs'} from what is printed on the label. For a child aged 4 to 6 they score <b>${esc(range)} out of 100</b>.</p>
-<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} Good (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} OK (50–79)</span><span style="background:${TIER_COLOR['Do not use']}">${cnt['Do not use']} Do not use (under 50)</span></div>
+<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} Good (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} OK (50–79)</span><span style="background:${TIER_COLOR['Rarely']}">${cnt['Rarely']} Rarely (under 50)</span></div>
 ${shareHtml(SITE, `brands/${b.slug}`, `Is ${b.name} healthy for kids? Poshan Score: ${range} out of 100 for a child aged 4 to 6.`)}
 <h2>Score of each pack, by age</h2>
 <div class="scroll"><table class="tbl">${head}${body}</table></div>

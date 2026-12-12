@@ -14,7 +14,7 @@ const TASTE_IDS = ['tangy', 'spicy', 'sweet', 'creamy', 'crunchy'];
 const hi = {
   ...LANGS.hi,
   home: 'होम', ideas: 'रेसिपी आइडिया', english: 'English', langs: 'भाषा',
-  tier: { Good: 'अच्छा', OK: 'ठीक', 'Do not use': 'न दें' },
+  tier: { Good: 'अच्छा', OK: 'ठीक', 'Rarely': 'कभी-कभार' },
   ageFor: { toddlers: 'छोटे बच्चों (1–3 साल)', '4-6-year-olds': '4–6 साल के बच्चों', '7-9-year-olds': '7–9 साल के बच्चों', '10-12-year-olds': '10–12 साल के बच्चों', teens: 'टीनएजर्स (13–18 साल)', kids: 'बच्चों' },
   ageWho: { toddlers: 'एक छोटे बच्चे (1–3 साल)', '4-6-year-olds': '4–6 साल के बच्चे', '7-9-year-olds': '7–9 साल के बच्चे', '10-12-year-olds': '10–12 साल के बच्चे', teens: 'एक टीनएजर', kids: '4–6 साल के बच्चे' },
   meal: { breakfast: 'नाश्ते के', lunchbox: 'लंचबॉक्स', lunch: 'दोपहर के खाने के', dinner: 'रात के खाने के', snack: 'शाम के स्नैक्स के' },
@@ -56,7 +56,7 @@ const hi = {
 const bn = {
   ...LANGS.bn,
   home: 'হোম', ideas: 'রেসিপি আইডিয়া', english: 'English', langs: 'ভাষা',
-  tier: { Good: 'ভালো', OK: 'মোটামুটি', 'Do not use': 'দেবেন না' },
+  tier: { Good: 'ভালো', OK: 'মোটামুটি', 'Rarely': 'কালেভদ্রে' },
   ageFor: { toddlers: 'ছোট শিশুদের (1–3 বছর)', '4-6-year-olds': '4–6 বছর বয়সী শিশুদের', '7-9-year-olds': '7–9 বছর বয়সী বাচ্চাদের', '10-12-year-olds': '10–12 বছর বয়সী বাচ্চাদের', teens: 'কিশোর-কিশোরীদের (13–18 বছর)', kids: 'বাচ্চাদের' },
   ageWho: { toddlers: 'একটি ছোট শিশুর (1–3 বছর)', '4-6-year-olds': '4–6 বছর বয়সী শিশুর', '7-9-year-olds': '7–9 বছর বয়সী বাচ্চার', '10-12-year-olds': '10–12 বছর বয়সী বাচ্চার', teens: 'একজন কিশোর-কিশোরীর', kids: '4–6 বছর বয়সী শিশুর' },
   meal: { breakfast: 'সকালের জলখাবারের', lunchbox: 'টিফিনবক্সের', lunch: 'দুপুরের খাবারের', dinner: 'রাতের খাবারের', snack: 'বিকেলের স্ন্যাকসের' },
@@ -98,7 +98,7 @@ const bn = {
 const gu = {
   ...LANGS.gu,
   home: 'હોમ', ideas: 'રેસીપી આઈડિયા', english: 'English', langs: 'ભાષા',
-  tier: { Good: 'સારું', OK: 'ઠીક', 'Do not use': 'ન આપવું' },
+  tier: { Good: 'સારું', OK: 'ઠીક', 'Rarely': 'ક્યારેક જ' },
   ageFor: { toddlers: 'નાનાં બાળકો (1–3 વર્ષ)', '4-6-year-olds': '4–6 વર્ષનાં બાળકો', '7-9-year-olds': '7–9 વર્ષનાં બાળકો', '10-12-year-olds': '10–12 વર્ષનાં બાળકો', teens: 'ટીનેજર્સ (13–18 વર્ષ)', kids: 'બાળકો' },
   ageWho: { toddlers: 'એક નાના બાળક (1–3 વર્ષ)', '4-6-year-olds': '4–6 વર્ષના બાળક', '7-9-year-olds': '7–9 વર્ષના બાળક', '10-12-year-olds': '10–12 વર્ષના બાળક', teens: 'એક ટીનેજર', kids: '4–6 વર્ષના બાળક' },
   meal: { breakfast: 'સવારના નાસ્તાના', lunchbox: 'લંચબોક્સના', lunch: 'બપોરના ભોજનના', dinner: 'રાતના ભોજનના', snack: 'સાંજના નાસ્તાના' },

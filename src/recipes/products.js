@@ -66,7 +66,7 @@ export async function listProducts(env, { age = '', category = '', min = 0, sort
     if (sc.status !== 'exact') continue;
     const b = sc.detail.bands[a.band];
     all.push({ id: p.id, kind: p.kind, category: k?.category || 'Other', kind_label: k?.label || p.kind, name: p.name, brand: p.brand, pack_size: p.pack_size,
-      ...packShots(p), retailer: p.retailer, url: p.product_url, score: b.total, band: b.tier, age: a.id, capped: b.capped, unchecked: p.status !== 'approved', kind_checked: !!p.kind_checked_at, updated: String(p.reviewed_at || p.found_at || '').slice(0, 10) || null, source: p.data_source || null });
+      ...packShots(p), retailer: p.retailer, url: p.product_url, score: b.total, band: b.tier, age: a.id, capped: b.capped, held: !!b.held, held_by: b.held_by || null, unchecked: p.status !== 'approved', kind_checked: !!p.kind_checked_at, updated: String(p.reviewed_at || p.found_at || '').slice(0, 10) || null, source: p.data_source || null });
   }
   const categories = {};
   for (const p of all) categories[p.category] = (categories[p.category] || 0) + 1;
@@ -95,7 +95,7 @@ export function detailFromRow(p, age = '') {
   const b = sc.detail.bands[a.band];
   return {
     id: p.id, name: p.name, brand: p.brand, pack_size: p.pack_size, retailer: p.retailer, url: p.product_url, ...packShots(p),
-    category: k?.category || 'Other', kind_label: k?.label || p.kind, score: b.total, band: b.tier, capped: b.capped, age: a.id, age_label: a.label, score_band: a.band,
+    category: k?.category || 'Other', kind_label: k?.label || p.kind, score: b.total, band: b.tier, capped: b.capped, held: !!b.held, held_by: b.held_by || null, age: a.id, age_label: a.label, score_band: a.band,
     // under 12 months a product that is not a plain baby-suitable food gets no number: it is simply not for under 1
     scores_by_age: Object.fromEntries(AGE_BANDS.map((x) => [x.id, offeredFor(p.kind, nutrition, ingredients, x.id) ? sc.detail.bands[x.band].total : null])),
     offered_for: agesFor(p.kind, nutrition, ingredients), nutrition_per_100g: nutrition, ingredients, basis: sc.detail.basis,

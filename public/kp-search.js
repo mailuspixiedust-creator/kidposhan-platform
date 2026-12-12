@@ -20,17 +20,17 @@
     + '.kps .th{width:46px;height:46px;border-radius:10px;background:#E3EEDF center/cover no-repeat;flex-shrink:0}'
     + '.kps .nm{flex:1;min-width:0;font-weight:600;font-size:15px;line-height:1.25}.kps .nm small{display:block;font-weight:400;color:#6B5D4B;font-size:12.5px;margin-top:2px}'
     + '.kps .sc{min-width:42px;text-align:center;border-radius:999px;padding:5px 8px;font:800 14px/1 system-ui,sans-serif;color:#fff;background:#3F6B3C}'
-    + '.kps .sc[data-b="OK"]{background:#B5790A}.kps .sc[data-b="Do not use"]{background:#A6402A}'
+    + '.kps .sc[data-b="OK"]{background:#B5790A}.kps .sc[data-b="Rarely"]{background:#A6402A}'
     + '.kps .msg{padding:18px 16px;color:#6B5D4B;font-size:14.5px}'
     + '.kps .rc{padding:6px 16px 16px}.kps .rc-head{display:flex;gap:12px;align-items:center;margin:10px 0}.kps .rc-head img{width:64px;height:64px;object-fit:cover;border-radius:12px;flex:none}.kps .rc-head b{display:block;font-size:16px;line-height:1.25}.kps .rc-head small{color:#6B5D4B}'
     + '.kps .rc-age{display:flex;gap:8px;align-items:center;font-size:14px;color:#6B5D4B;margin:4px 0}.kps .rc-age select{font:inherit;padding:6px 10px;border:1.5px solid #D9CFB8;border-radius:10px;background:#fff;color:#221A12}'
-    + '.kps .rc-meter{margin:6px 0 10px}.kps .rc-num{text-align:center}.kps .rc-num b{display:inline-grid;place-items:center;width:74px;height:74px;border-radius:50%;background:#3F6B3C;color:#fff;font-size:28px}.kps .rc-num[data-b="OK"] b{background:#B5790A}.kps .rc-num[data-b="Do not use"] b{background:#A6402A}.kps .rc-num span{display:block;font-weight:700;margin-top:4px}'
+    + '.kps .rc-meter{margin:6px 0 10px}.kps .rc-num{text-align:center}.kps .rc-num b{display:inline-grid;place-items:center;width:74px;height:74px;border-radius:50%;background:#3F6B3C;color:#fff;font-size:28px}.kps .rc-num[data-b="OK"] b{background:#B5790A}.kps .rc-num[data-b="Rarely"] b{background:#A6402A}.kps .rc-num span{display:block;font-weight:700;margin-top:4px}'
     + '.kps .rc-checks{list-style:none;margin:0;padding:0}.kps .rc-checks li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid #E7DFCE;font-size:14.5px}.kps .rc-checks li b{flex:none;min-width:34px;text-align:center;border-radius:999px;padding:2px 8px;font-size:12.5px;color:#fff;background:#3F6B3C}.kps .rc-checks li.n b{background:#A6402A}.kps .rc-checks small{display:block;color:#6B5D4B;font-size:12.5px}'
     + '.kps .rc-how{margin:10px 0;font-size:13.5px;color:#6B5D4B}.kps .rc-how summary{cursor:pointer;font-weight:600;color:#221A12}.kps .rc-fine{font-size:12.5px;color:#6B5D4B;margin:10px 0 0}.kps .rc-fine a{color:#2F5A2C}'
     + '.kps .eg{display:flex;flex-wrap:wrap;gap:8px;padding:0 16px 16px}.kps .eg button{font:inherit;font-size:14px;padding:7px 13px;border-radius:999px;border:1.5px solid #D9CFB8;background:#fff;color:#221A12;cursor:pointer}.kps .eg button:hover{border-color:#B5790A;background:#FFF8E6}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 
-  var band = function (v, capped) { return capped ? 'OK' : v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Do not use'; };
+  var band = function (v, capped) { return capped ? 'OK' : v >= 80 ? 'Good' : v >= 50 ? 'OK' : 'Rarely'; };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   var nice = function (n) { var t = String(n || '').split('|')[0].replace(/\(.*?\)/g, '').replace(/\brecipes?\b/ig, '').replace(/\s+/g, ' ').trim(); return t || String(n || ''); };
   var onMeal = /meal-ideas/.test(location.pathname);
@@ -58,7 +58,7 @@
     bg.querySelector('form').onsubmit = function (e) { e.preventDefault(); run(); };
     input.addEventListener('input', function () { clearTimeout(timer); if (isLink(input.value.trim())) { seq++; out.innerHTML = '<p class="msg">Press Enter to check this recipe link.</p>'; return; } timer = setTimeout(run, 250); });
     out.addEventListener('click', function (e) { var a = e.target.closest('a'); if (a && onMeal && /meal-ideas.*#\/r\//.test(a.getAttribute('href'))) { e.preventDefault(); location.hash = a.getAttribute('href').split('#')[1]; close(); } });
-    function row(href, img, name, sub, score, b) { return '<li><a href="' + esc(href) + '"><span class="th"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '></span><span class="nm">' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (score != null ? '<span class="sc" data-b="' + b + '">' + Math.round(score) + '</span>' : '') + '</a></li>'; }
+    function row(href, img, name, sub, score, b) { if (b === 'Do not use') b = 'Rarely'; return '<li><a href="' + esc(href) + '"><span class="th"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '></span><span class="nm">' + esc(name) + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</span>' + (score != null ? '<span class="sc" data-b="' + b + '">' + Math.round(score) + '</span>' : '') + '</a></li>'; }
     var EXAMPLES = ['tangy meal for 9 year', 'sweet snack for 5 year', 'mild dinner for toddler', 'spicy veg lunch for 12 year', 'crunchy snack', 'creamy breakfast for 4 year'];
     function intro() { out.innerHTML = '<p class="msg">Search by name, or describe what you want in your own words: a taste, a meal and your child\'s age.</p><div class="eg">' + EXAMPLES.map(function (e) { return '<button type="button" data-q="' + esc(e) + '">' + esc(e) + '</button>'; }).join('') + '</div>'; }
     out.addEventListener('click', function (e) { var b = e.target.closest('.eg button'); if (b) { input.value = b.getAttribute('data-q'); run(); input.focus(); } });

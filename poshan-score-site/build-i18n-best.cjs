@@ -8,7 +8,7 @@ const { alternates, switcher } = require('./build-i18n.cjs');
 const CODES = Object.keys(LANGS);
 const AGES = ['1-3y', '4-6y', '7-9y', '10-12y', '13-15y', '16-18y', 'adult'];
 const AGE_SHORT = { '1-3y': '1–3', '4-6y': '4–6', '7-9y': '7–9', '10-12y': '10–12', '13-15y': '13–15', '16-18y': '16–18' };
-const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Do not use');
+const tierOf = (n) => (n >= 80 ? 'Good' : n >= 50 ? 'OK' : 'Rarely');
 
 function localize({ groups, brands, ctx }) {
   const { esc, withMeta, SITE, RECIPE_CSS, TIER_COLOR } = ctx;
@@ -54,13 +54,13 @@ ${body}
     // --- one ranking page per food type ---
     for (const g of groups) {
       const label = kindName(g), n = g.rows.length, top = g.rows[0];
-      const cnt = { Good: 0, OK: 0, 'Do not use': 0 };
+      const cnt = { Good: 0, OK: 0, 'Rarely': 0 };
       for (const r of g.rows) cnt[tierOf(r.score)]++;
       const failCount = {};
       for (const r of g.rows) for (const f of failNames(r.fails)) failCount[f] = (failCount[f] || 0) + 1;
       const common = Object.entries(failCount).sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 3).map(([k]) => k).join(', ');
       const topName = top.name + (top.brand && !top.name.toLowerCase().includes(top.brand.toLowerCase()) ? ' (' + top.brand + ')' : '');
-      const faq = [[B.q1(label), B.a1({ n, top: topName, sc: top.score, tier: L.tier[top.capped ? 'OK' : tierOf(top.score)] })], [B.q2(label), B.a2({ n, good: cnt.Good, ok: cnt.OK, bad: cnt['Do not use'], common })], [R.q3, R.a3]];
+      const faq = [[B.q1(label), B.a1({ n, top: topName, sc: top.score, tier: L.tier[top.capped ? 'OK' : tierOf(top.score)] })], [B.q2(label), B.a2({ n, good: cnt.Good, ok: cnt.OK, bad: cnt['Rarely'], common })], [R.q3, R.a3]];
       const rows = g.rows.map((r, i) => `<tr><td class="n">${i + 1}</td><td style="width:60px">${r.image ? `<img src="${esc(r.image)}" alt="${esc(r.name)}" loading="lazy" referrerpolicy="no-referrer">` : ''}</td>
 <td class="nm"><a href="/products/${r.slug}" lang="en">${esc(r.name)}</a><small lang="en">${esc([r.brand, r.pack].filter(Boolean).join(' · '))}</small><span class="fl">${failNames(r.fails).length ? esc(B.fails) + ': ' + esc(failNames(r.fails).join(', ')) : esc(B.passAll)}</span></td>
 <td class="sc"><b style="background:${TIER_COLOR[r.capped ? 'OK' : tierOf(r.score)] || TIER_COLOR.Good}">${r.score}</b></td></tr>`).join('');
@@ -69,7 +69,7 @@ ${body}
       const body = `<p class="crumb"><a href="/">${esc(L.home)}</a> › <a href="/${code}/best">${esc(B.crumbBest)}</a> › ${esc(label)}</p>
 <h1>${esc(B.h1(label))}</h1>
 <p>${esc(B.intro(n, label))}</p>
-<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} ${esc(L.tier.Good)} (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} ${esc(L.tier.OK)} (50–79)</span><span style="background:${TIER_COLOR['Do not use']}">${cnt['Do not use']} ${esc(L.tier['Do not use'])} (&lt;50)</span></div>
+<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} ${esc(L.tier.Good)} (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} ${esc(L.tier.OK)} (50–79)</span><span style="background:${TIER_COLOR['Rarely']}">${cnt['Rarely']} ${esc(L.tier['Rarely'])} (&lt;50)</span></div>
 <table class="rank">${rows}</table>
 <div class="faq"><h2>${esc(R.h.faq)}</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join('')}</div>
 ${brandBlock}
@@ -97,7 +97,7 @@ ${related.length ? `<h2>${esc(B.related)}</h2><p>${related.map((x) => `<a href="
     for (const b of brands) {
       const rows = b.rows, n = rows.length, top = rows[0], low = rows[n - 1];
       const range = top.score === low.score ? `${top.score}` : `${low.score}–${top.score}`;
-      const cnt = { Good: 0, OK: 0, 'Do not use': 0 };
+      const cnt = { Good: 0, OK: 0, 'Rarely': 0 };
       for (const r of rows) cnt[tierOf(r.score)]++;
       const failCount = {};
       for (const r of rows) for (const m of r.metrics) if (m.score === 0 && m.name !== 'HFSS status') failCount[m.id] = (failCount[m.id] || 0) + 1;
@@ -107,7 +107,7 @@ ${related.length ? `<h2>${esc(B.related)}</h2><p>${related.map((x) => `<a href="
       const rd = sugarM && sugarM.reading ? String(sugarM.reading).match(/^(.+?)\s=\s(\d+)% of the day's ([\d.,]+ ?m?g)/) : null;
       const sugar = rd ? B.read(rd[1], rd[2], rd[3]) : null;
       const others = brands.filter((x) => x.slug !== b.slug);
-      const verdict = cnt.Good === n ? B.bVerdictAll(n, L.tier.Good) : cnt['Do not use'] === n ? B.bVerdictAll(n, L.tier['Do not use']) : B.bVerdict(cnt.Good, cnt.OK, cnt['Do not use']);
+      const verdict = cnt.Good === n ? B.bVerdictAll(n, L.tier.Good) : cnt['Rarely'] === n ? B.bVerdictAll(n, L.tier['Rarely']) : B.bVerdict(cnt.Good, cnt.OK, cnt['Rarely']);
       const faq = [[B.bq1(b.name), B.ba1({ n, b: b.name, verdict, range, common })], ...(sugar ? [[B.bq2(b.name), B.ba2({ name: top.name, sugar })]] : []),
         ...(others.length ? [[B.bq3(b.name), B.ba3({ b: b.name, avg: avg(rows), others: others.map((o) => B.avgOf(o.name, avg(o.rows))).join(', ') })]] : []), [R.q3, R.a3]];
       const head = `<tr><th>${esc(B.bPack)}</th>${AGES.map((a) => `<th>${a === 'adult' ? esc(B.bAdult) : AGE_SHORT[a]}</th>`).join('')}</tr>`;
@@ -115,7 +115,7 @@ ${related.length ? `<h2>${esc(B.related)}</h2><p>${related.map((x) => `<a href="
       const body = `<p class="crumb"><a href="/">${esc(L.home)}</a> › <a href="/${code}/brands">${esc(B.crumbBrands)}</a> › ${esc(b.name)}</p>
 <h1>${esc(B.bH1(b.name))}</h1>
 <p>${esc(B.bIntro(n, b.name, range))}</p>
-<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} ${esc(L.tier.Good)} (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} ${esc(L.tier.OK)} (50–79)</span><span style="background:${TIER_COLOR['Do not use']}">${cnt['Do not use']} ${esc(L.tier['Do not use'])} (&lt;50)</span></div>
+<div class="tiers"><span style="background:${TIER_COLOR.Good}">${cnt.Good} ${esc(L.tier.Good)} (80+)</span><span style="background:${TIER_COLOR.OK}">${cnt.OK} ${esc(L.tier.OK)} (50–79)</span><span style="background:${TIER_COLOR['Rarely']}">${cnt['Rarely']} ${esc(L.tier['Rarely'])} (&lt;50)</span></div>
 <h2>${esc(B.bByAge)}</h2>
 <div class="scroll"><table class="tbl">${head}${bodyRows}</table></div>
 <p class="fine">${esc(B.bNote)}</p>
